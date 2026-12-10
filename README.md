@@ -1,2 +1,2 @@
-# Old-Mutual-Databricks
-Repo for implementing Databricks DAB utility for artifacts transmission.
+# Old Mutual Databricks - DAB
+Repository for managing, versioning, and deploying Old Mutual Databricks artifacts using Databricks Asset Bundles (DABs) and GitHub.
