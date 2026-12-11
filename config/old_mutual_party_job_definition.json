@@ -1,0 +1,516 @@
+{
+  "name": "old_mutual_party",
+  "max_concurrent_runs": 1,
+  "queue": {
+    "enabled": true
+  },
+  "timeout_seconds": 3600,
+  "tags": {
+    "project": "old_mutual_party",
+    "generated_by": "old-mutual-pipeline-builder"
+  },
+  "tasks": [
+    {
+      "task_key": "bronze_checks",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_01_bronze_checks",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900
+    },
+    {
+      "task_key": "test_bronze_key_checks",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_bronze_key_checks",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "bronze_checks"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "vault_create",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_02a_vault_create",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "bronze_checks"
+        },
+        {
+          "task_key": "test_bronze_key_checks"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "vault_load",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_02b_vault_load",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "bronze_checks"
+        },
+        {
+          "task_key": "test_bronze_key_checks"
+        },
+        {
+          "task_key": "vault_create"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "test_silver_vault_integrity",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_silver_vault_integrity",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "vault_create"
+        },
+        {
+          "task_key": "vault_load"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "test_bronze_load_completeness",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_bronze_load_completeness",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "vault_create"
+        },
+        {
+          "task_key": "vault_load"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "business_vault",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_02c_business_vault",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}",
+          "step": "business_vault"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "test_silver_vault_integrity"
+        },
+        {
+          "task_key": "test_bronze_load_completeness"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "quarantine_append",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_02c_business_vault",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}",
+          "step": "quarantine"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "business_vault"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "gold_dimensions",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_03_gold_dimensions",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "quarantine_append"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "gold_facts",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_04_gold_facts",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "quarantine_append"
+        },
+        {
+          "task_key": "gold_dimensions"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "test_gold_integrity",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_gold_integrity",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "gold_dimensions"
+        },
+        {
+          "task_key": "gold_facts"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "old_mutual_party_test_gold_scd2_dim_policy",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_gold_scd2_dim_policy",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "gold_dimensions"
+        },
+        {
+          "task_key": "gold_facts"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "old_mutual_party_test_gold_fact_fact_policy",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_gold_fact_fact_policy",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "gold_dimensions"
+        },
+        {
+          "task_key": "gold_facts"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "old_mutual_party_test_gold_fact_fact_claim",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_gold_fact_fact_claim",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "gold_dimensions"
+        },
+        {
+          "task_key": "gold_facts"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "old_mutual_party_test_gold_fact_fact_collection",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_gold_fact_fact_collection",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "gold_dimensions"
+        },
+        {
+          "task_key": "gold_facts"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "old_mutual_party_test_gold_fact_fact_party_match",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_gold_fact_fact_party_match",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "gold_dimensions"
+        },
+        {
+          "task_key": "gold_facts"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "old_mutual_party_test_gold_fact_fact_dq_exception",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_gold_fact_fact_dq_exception",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "gold_dimensions"
+        },
+        {
+          "task_key": "gold_facts"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "mart",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_05_mart",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "test_gold_integrity"
+        },
+        {
+          "task_key": "old_mutual_party_test_gold_scd2_dim_policy"
+        },
+        {
+          "task_key": "old_mutual_party_test_gold_fact_fact_policy"
+        },
+        {
+          "task_key": "old_mutual_party_test_gold_fact_fact_claim"
+        },
+        {
+          "task_key": "old_mutual_party_test_gold_fact_fact_collection"
+        },
+        {
+          "task_key": "old_mutual_party_test_gold_fact_fact_party_match"
+        },
+        {
+          "task_key": "old_mutual_party_test_gold_fact_fact_dq_exception"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "test_mart_kpi_reconciliation",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_mart_kpi_reconciliation",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "mart"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "test_mart_p1_bronze",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_mart_p1_bronze",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "mart"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "test_mart_trend",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/tests/old_mutual_party_test_mart_trend",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "mart"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    },
+    {
+      "task_key": "checkpoint",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/2000195758@hexaware.com/old_mutual_party_pipeline/old_mutual_party_06_checkpoint",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}"
+        }
+      },
+      "max_retries": 1,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": false,
+      "timeout_seconds": 900,
+      "depends_on": [
+        {
+          "task_key": "test_mart_kpi_reconciliation"
+        },
+        {
+          "task_key": "test_mart_p1_bronze"
+        },
+        {
+          "task_key": "test_mart_trend"
+        }
+      ],
+      "run_if": "ALL_SUCCESS"
+    }
+  ]
+}
