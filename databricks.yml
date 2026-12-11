@@ -1,0 +1,22 @@
+# Declarative Automation Bundle for the Old Mutual Databricks project.
+# Source of truth for the Old Mutual Party Lakehouse Pipeline (job: old_mutual_party).
+# Git: https://github.com/Steve-Manuel-J/Old-Mutual-Databricks
+
+bundle:
+  name: old_mutual_databricks
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-7405614578694094.14.azuredatabricks.net
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-7405614578694094.14.azuredatabricks.net
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
